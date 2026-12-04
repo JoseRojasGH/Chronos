@@ -1,5 +1,5 @@
 // Funciones puras: reciben un valor y devuelven un mensaje de error o null.
-import { existeCorreo } from '../services/usuarioService';
+// El correo repetido lo valida el backend (responde 409 con el mensaje).
 
 const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s'-]{2,50}$/;
 const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -13,11 +13,10 @@ export function validarNombre(valor, etiqueta = 'El nombre') {
   return null;
 }
 
-export function validarCorreo(valor, idExcluido = null) {
+export function validarCorreo(valor) {
   const v = valor.trim();
   if (!v) return 'El correo es obligatorio.';
   if (!REGEX_CORREO.test(v)) return 'El correo no tiene un formato válido.';
-  if (existeCorreo(v, idExcluido)) return 'Ya existe un usuario con ese correo.';
   return null;
 }
 
@@ -33,11 +32,11 @@ export function validarContrasena(valor, confirmacion, esEdicion = false) {
 }
 
 // Devuelve un objeto { campo: mensaje } solo con los campos con error.
-export function validarUsuario(datos, { idExcluido = null, esEdicion = false } = {}) {
+export function validarUsuario(datos, { esEdicion = false } = {}) {
   const errores = {
     nombre: validarNombre(datos.nombre, 'El nombre'),
     apellido: validarNombre(datos.apellido, 'El apellido'),
-    correo: validarCorreo(datos.correo, idExcluido),
+    correo: validarCorreo(datos.correo),
     contrasena: validarContrasena(datos.contrasena, datos.confirmacion, esEdicion),
   };
   return Object.fromEntries(Object.entries(errores).filter(([, msg]) => msg));

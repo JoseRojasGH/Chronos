@@ -1,26 +1,50 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Card, Modal, Table } from 'react-bootstrap';
 import PanelAdmin from '../../components/admin/PanelAdmin';
 import { eliminar, obtenerTodos } from '../../services/usuarioService';
-import { ROLES } from '../../models/Usuario';
+import { ROLES, nombreCompleto } from '../../models/Usuario';
 
 function MostrarUsuarios() {
-  const [usuarios, setUsuarios] = useState(() => obtenerTodos());
+  const [usuarios, setUsuarios] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [mensajeError, setMensajeError] = useState('');
   const [porEliminar, setPorEliminar] = useState(null); // usuario esperando confirmación
 
-  function confirmarEliminacion() {
+  async function cargar() {
     try {
-      eliminar(porEliminar.id);
-      setMensajeError('');
-      setUsuarios(obtenerTodos());
+      setUsuarios(await obtenerTodos());
     } catch (error) {
       setMensajeError(error.message);
+    } finally {
+      setCargando(false);
     }
-    setPorEliminar(null);
   }
-  
+
+  useEffect(() => {
+    cargar();
+  }, []);
+
+  async function confirmarEliminacion() {
+    const usuario = porEliminar;
+    setPorEliminar(null);
+    try {
+      await eliminar(usuario.id);
+      setMensajeError('');
+      await cargar();
+    } catch (error) {
+      // Por ejemplo: eliminar al último administrador (409 del backend).
+      setMensajeError(error.message);
+    }
+  }
+
+  if (cargando) {
+    return (
+      <PanelAdmin>
+        <p className="texto-suave">Cargando usuarios...</p>
+      </PanelAdmin>
+    );
+  }
 
   if (usuarios.length === 0) {
     return (
@@ -57,7 +81,7 @@ function MostrarUsuarios() {
         <tbody>
           {usuarios.map((u) => (
             <tr key={u.id}>
-              <td>{u.nombreCompleto}</td>
+              <td>{nombreCompleto(u)}</td>
               <td>{u.correo}</td>
               <td>
                 <span className={`rol-usuario ${u.rol === ROLES.ADMIN ? 'rol-usuario--admin' : ''}`}>
@@ -88,7 +112,7 @@ function MostrarUsuarios() {
           <Modal.Title>Eliminar usuario</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          ¿Eliminar a <strong>{porEliminar?.nombreCompleto}</strong>? Esta acción no se puede deshacer.
+          ¿Eliminar a <strong>{nombreCompleto(porEliminar)}</strong>? Esta acción no se puede deshacer.
         </Modal.Body>
         <Modal.Footer>
           <Button className="btn-chronos-contorno" onClick={() => setPorEliminar(null)}>Cancelar</Button>

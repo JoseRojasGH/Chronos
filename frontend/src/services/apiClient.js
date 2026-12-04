@@ -89,7 +89,11 @@ export async function apiFetch(ruta, { method = 'GET', body } = {}) {
     let mensaje = `Error ${res.status}`;
     try {
       const error = await res.json();
-      if (error?.message) mensaje = error.message;
+      // Spring Boot puede responder en dos formatos:
+      //   clásico         -> { status, error, message, path }
+      //   Problem Details -> { type, title, status, detail, instance }
+      const texto = error?.message || error?.detail;
+      if (texto) mensaje = texto;
     } catch {
       // La respuesta de error no traía JSON: se usa el mensaje genérico.
     }

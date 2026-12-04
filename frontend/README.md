@@ -4,18 +4,18 @@ Tienda web de relojes desarrollada en React (Create React App).
 
 ## Datos compartidos (contrato de datos)
 
-Varias partes del proyecto leen y escriben la misma información en `localStorage`. Para que los módulos no se rompan entre sí, todos siguen estas reglas.
+Los datos viven en el backend (MySQL) y se leen y escriben a través de la API. En el navegador solo se guardan los tokens de sesión y el carrito. Para que los módulos no se rompan entre sí, todos siguen estas reglas.
 
-| Datos | Clave en localStorage | Forma del objeto | Cómo leer y escribir |
+| Datos | Dónde se guarda | Forma del objeto | Cómo leer y escribir |
 |---|---|---|---|
-| Usuarios | `chronos_usuarios` | `src/models/Usuario.js` | Solo mediante `src/services/usuarioService.js` |
+| Usuarios | MySQL (backend, `/api/usuarios`) | `src/models/Usuario.js` (roles `ADMIN` / `CLIENTE`) | Solo mediante `src/services/usuarioService.js` |
 | Sesión (tokens JWT) | `chronos_tokens` | `{ accessToken, refreshToken }` (nunca la contraseña) | Solo mediante `src/services/apiClient.js` y `useSesion()` |
 | Productos | Pendiente (la define el módulo de productos) | Pendiente | Pendiente |
 
 ### Reglas
 
-1. **No escribir en `localStorage` directamente.** Usar siempre el servicio correspondiente: es el que normaliza los datos (por ejemplo, el correo en minúsculas) y evita duplicados.
-2. **Los ids son texto (string).** `useParams()` siempre devuelve texto, así que comparar con ids numéricos falla sin mostrar errores.
+1. **No llamar a `fetch` ni escribir en `localStorage` directamente.** Usar siempre el servicio correspondiente, que pasa por `apiFetch` (`src/services/apiClient.js`).
+2. **Los ids del backend son números.** `useParams()` devuelve texto: para comparar, convertir con `Number(id)` o `String(id)`.
 3. **Agregar un campo es seguro; renombrar o eliminar uno rompe otros módulos.** Antes de renombrar o eliminar, avisar al equipo.
 4. **Todo pull request que modifique `src/models/` o `src/services/` debe ser revisado por otro integrante** antes del merge.
 5. **Antes de cada push, ejecutar `npm test`.** Las pruebas de contrato (`*.contrato.test.js`) y de reglas (`*.reglas.test.js`) fallan si alguien cambia una clave, un nombre de campo o una regla de normalización.
@@ -26,20 +26,17 @@ Solo al agregar una nueva área de datos compartidos (por ejemplo, cuando se def
 
 ### Administrador inicial
 
-Al iniciar la aplicación, si no existe ningún administrador, se crea automáticamente esta cuenta (`asegurarAdminInicial()` en `index.js`):
+Lo crea el backend al arrancar si no existe ningún administrador (`CargaInicialUsuarios.java`):
 
 | Correo | Contraseña |
 |---|---|
 | `adminduoc@chronos.cl` | `Duoc2026$#` |
 
-Reglas:
-- El sistema nunca puede quedar sin administradores: no se puede eliminar al último administrador ni quitarle el rol `admin`. Para hacerlo, primero hay que crear otro administrador.
-- Si alguien registró ese correo como cliente y no hay administradores, la cuenta se convierte en administrador y su contraseña vuelve a la de esta tabla.
-- Estas credenciales son solo para la demostración (repositorio público, sin backend). No reutilizar esta contraseña en cuentas reales.
-
-### Para Login
-
-Para buscar un usuario por correo, usar `obtenerPorCorreo(correo)` de `usuarioService`. Ignora mayúsculas y espacios, y devuelve `null` si no existe. Comparar la contraseña y guardar la sesión es responsabilidad del módulo de Login.
+Reglas (las valida el backend y el frontend muestra su mensaje):
+- El sistema nunca puede quedar sin administradores: no se puede eliminar al último administrador ni quitarle el rol `ADMIN`.
+- El correo es único; uno repetido responde "Ya existe un usuario con ese correo".
+- Al editar, una contraseña vacía conserva la actual.
+- Estas credenciales son solo para la demostración (repositorio público). No reutilizar esta contraseña en cuentas reales.
 
 ### Sesión y rutas protegidas
 

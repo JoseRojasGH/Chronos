@@ -2,14 +2,13 @@
 // los datos del usuario se piden al backend (/api/auth/me), nunca se guardan en el navegador.
 // CONTRATO CON EL EQUIPO: los roles que devuelve el backend van en mayúscula (ROLES_API).
 import { apiFetch, borrarTokens, guardarTokens, leerTokens } from './apiClient';
+import { ROLES } from '../models/Usuario';
 
-export const ROLES_API = {
-  ADMIN: 'ADMIN',
-  CLIENTE: 'CLIENTE',
-};
+// Mismos roles que models/Usuario.js (una sola fuente).
+export const ROLES_API = ROLES;
 
-// Clave de la sesión antigua (solo localStorage). Se borra al cerrar sesión para no dejar restos.
-const CLAVE_SESION_ANTIGUA = 'chronos_sesion';
+// Claves de la versión antigua (solo localStorage). Se borran al cerrar sesión para no dejar restos.
+const CLAVES_ANTIGUAS = ['chronos_sesion', 'chronos_usuarios'];
 
 export async function iniciarSesion(correo, contrasena) {
   const respuesta = await apiFetch('/auth/login', {
@@ -42,7 +41,7 @@ export async function obtenerUsuarioActual() {
 
 export function cerrarSesion() {
   borrarTokens();
-  localStorage.removeItem(CLAVE_SESION_ANTIGUA);
+  CLAVES_ANTIGUAS.forEach((clave) => localStorage.removeItem(clave));
 }
 
 export function esAdmin(usuario) {
