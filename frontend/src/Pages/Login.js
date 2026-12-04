@@ -1,9 +1,8 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { obtenerPorCorreo } from '../services/usuarioService';
-import { guardarSesion } from '../services/sesionService';
-import { ROLES } from '../models/Usuario';
+import { useSesion } from '../context/SesionContext';
+import { esAdmin } from '../services/sesionService';
 import './Login.css';
 
 function Login() {
@@ -14,7 +13,10 @@ function Login() {
 
   const navigate = useNavigate();
 
-  function ingresar(e) {
+  const { iniciarSesion } = useSesion();
+  const [enviando, setEnviando] = useState(false);
+
+  async function ingresar(e) {
     e.preventDefault();
 
     if (correo.trim() === '' || clave === '') {
@@ -22,20 +24,16 @@ function Login() {
       return;
     }
 
-    const usuario = obtenerPorCorreo(correo.trim().toLowerCase());
-
-    if (!usuario || usuario.contrasena !== clave) {
-      setMensaje('Correo o contraseña incorrectos');
-      return;
-    }
-
-    setMensaje('');
-    guardarSesion(usuario);
-
-    if (usuario.rol === ROLES.ADMIN) {
-      navigate('/admin-home');
-    } else {
-      navigate('/');
+    try {
+      setEnviando(true);
+      setMensaje('');
+      // El backend valida correo y contraseña y devuelve los tokens JWT.
+      const usuario = await iniciarSesion(correo.trim().toLowerCase(), clave);
+      navigate(esAdmin(usuario) ? '/admin-home' : '/');
+    } catch (error) {
+      setMensaje(error.message || 'No se pudo iniciar sesión');
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -90,8 +88,8 @@ function Login() {
             required
           />
 
-          <button type="submit" className="login-boton">
-            Ingresar
+          <button type="submit" className="login-boton" disabled={enviando}>
+            {enviando ? 'Ingresando...' : 'Ingresar'}
           </button>
 
         </form>
