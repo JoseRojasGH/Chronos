@@ -1,86 +1,69 @@
 import React, { useState, useEffect } from 'react';
 import '../../css/productos.css';
 import PanelAdmin from '../../components/admin/PanelAdmin';
-import { Button, Modal, Card, Alert, Table } from 'react-bootstrap';
+import { Button, Modal, Card, Alert, Table, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-
-
-const PRODUCTOS_INICIALES = [
-  { id: 1, nombre: 'Michael Kors', precio: 199990, imagen: '/img/relojmk.png', descripcion: 'Estilo moderno y sofisticado' },
-  { id: 2, nombre: 'Rolex', precio: 8990000, imagen: '/img/relojrolex.png', descripcion: 'Rendimiento y elegancia legendaria' },
-  { id: 3, nombre: 'Tommy Hilfiger', precio: 149990, imagen: '/img/relojtommy.png', descripcion: 'Diseño deportivo y elegante' },
-  { id: 4, nombre: 'Armani', precio: 390990, imagen: '/img/relojarmani.png', descripcion: 'Diseño moderno y sofisticado' },
-  { id: 5, nombre: 'Casio', precio: 59990, imagen: '/img/relojcasio.png', descripcion: 'Diseño elegante' },
-  { id: 6, nombre: 'Seiko', precio: 249990, imagen: '/img/relojseiko.png', descripcion: 'Reloj automático de buceo' },
-  { id: 7, nombre: 'Fossil', precio: 129990, imagen: '/img/relojfossil.png', descripcion: 'Estilo clásico y moderno' },
-  { id: 8, nombre: 'Guess', precio: 179990, imagen: '/img/relojguess.png', descripcion: 'Cronógrafo moderno y elegante' },
-  { id: 9, nombre: 'Citizen', precio: 299990, imagen: '/img/relojcitizen.png', descripcion: 'Cronógrafo deportivo y elegante' },
-  { id: 10, nombre: 'Diesel', precio: 159990, imagen: '/img/relojdiesel.png', descripcion: 'Estilo urbano y rebelde' },
-  { id: 11, nombre: 'Swatch', precio: 89990, imagen: '/img/relojswatch.png', descripcion: 'Reloj de origen suizo' },
-  { id: 12, nombre: 'Tissot', precio: 450990, imagen: '/img/relojtissot.png', descripcion: 'Cronógrafo elegante' }
-];
+import { productoService } from '../../services/productoService';
 
 export default function ListarProductos() {
   const [porEliminar, setPorEliminar] = useState(null);
   const [mensajeError, setMensajeError] = useState('');
-  const [productos, setProductos] = useState(() => {
-  const guardados = localStorage.getItem('productos');
-    if (guardados) {
-      return JSON.parse(guardados);
-    } else {
-      localStorage.setItem('productos', JSON.stringify(PRODUCTOS_INICIALES));
-      return PRODUCTOS_INICIALES;
-    }
-  });
+  const [productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
 
 
-
-
-  // Guardar en localStorage cada vez que cambia el estado
   useEffect(() => {
-    if (productos.length === 0) {
-      localStorage.setItem('productos', JSON.stringify([]));
-    } else {
-      localStorage.setItem('productos', JSON.stringify(productos));
-    }
-  }, [productos]);
-
-  // Sincronización en tiempo real entre pestañas/vistas
-  useEffect(() => {
-    const sincronizarStorage = (e) => {
-      if (e.key === 'productos') {
-        setProductos(e.newValue ? JSON.parse(e.newValue) : []);
+    const cargarProductos = async () => {
+      try {
+        const data = await productoService.listar();
+        setProductos(data);
+      } catch (error) {
+        setMensajeError('No se pudieron cargar los productos desde el servidor.');
+      } finally {
+        setCargando(false);
       }
     };
-    window.addEventListener('storage', sincronizarStorage);
-    return () => window.removeEventListener('storage', sincronizarStorage);
+
+    cargarProductos();
   }, []);
 
   const formatearPrecio = (numero) => '$' + Number(numero).toLocaleString('es-CL');
 
-  
-  const eliminar = (id) => {
-    setProductos(productosActuales => 
-      productosActuales.filter(producto => producto.id !== id)
-    );
-  };
-
-  function confirmarEliminacion() {
-      try {
-        eliminar(porEliminar.id);
-        setMensajeError('');
-      } catch (error) {
-        setMensajeError(error.message);
-      }
+  async function confirmarEliminacion() {
+    try {
+      await productoService.eliminar(porEliminar.id);
+      setProductos((productosActuales) =>
+        productosActuales.filter((producto) => producto.id !== porEliminar.id)
+      );
+      setMensajeError('');
+    } catch (error) {
+      setMensajeError('Error al eliminar el producto en el servidor.');
+    } finally {
       setPorEliminar(null);
     }
+  }
 
-
+  if (cargando) {
+    return (
+      <PanelAdmin>
+        <h1>Productos</h1>
+        <div className="mt-4">
+          <Spinner animation="border" size="sm" className="me-2" />
+          Cargando productos...
+        </div>
+      </PanelAdmin>
+    );
+  }
 
   if (productos.length === 0) {
     return (
       <PanelAdmin>
         <h1>Productos</h1>
+        {mensajeError && (
+          <Alert variant="danger" dismissible onClose={() => setMensajeError('')}>
+            {mensajeError}
+          </Alert>
+        )}
         <Card className="mt-3">
           <Card.Body className="p-4">
             <p>No se encontraron productos registrados.</p>
@@ -90,7 +73,6 @@ export default function ListarProductos() {
       </PanelAdmin>
     );
   }
-
 
   return (
     <PanelAdmin>
@@ -127,6 +109,7 @@ export default function ListarProductos() {
           ))}
         </tbody>
       </Table>
+
       <Modal
         show={Boolean(porEliminar)}
         onHide={() => setPorEliminar(null)}
@@ -145,102 +128,6 @@ export default function ListarProductos() {
           <Button variant="danger" onClick={confirmarEliminacion}>Eliminar producto</Button>
         </Modal.Footer>
       </Modal>
-    </PanelAdmin>    
+    </PanelAdmin>
   );
 }
-
-
-
-/*
-
-<div>
-      <div className="admin-container">
-      <div className="admin-card">
-        <h2 className="admin-titulo">Administración de Productos</h2>
-
-        {productos.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#666' }}>No hay productos en el inventario.</p>
-        ) : (
-          <table className="tabla-productos">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Precio</th>
-                <th className="col-acciones">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {productos.map((prod) => (
-                <tr key={prod.id}>
-                  {editandoId === prod.id ? (
-                    <>
-                      <td>
-                        <input
-                          type="text"
-                          className="input-edicion"
-                          value={formEdit.nombre}
-                          onChange={(e) => setFormEdit({ ...formEdit, nombre: e.target.value })}
-                          placeholder="Nombre del reloj"
-                          required
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          className="input-edicion"
-                          value={formEdit.precio}
-                          min="1"
-                          onChange={(e) => setFormEdit({ ...formEdit, precio: e.target.value })}
-                          placeholder="Precio mayor a 0"
-                          required
-                        />
-                      </td>
-                      <td className="col-acciones">
-                        <button
-                          type="button"
-                          className="btn-accion btn-guardar"
-                          onClick={() => guardarEdicion(prod.id)}
-                        >
-                          Guardar
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-accion btn-cancelar"
-                          onClick={() => setEditandoId(null)}
-                        >
-                          Cancelar
-                        </button>
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td>{prod.nombre}</td>
-                      <td>{formatearPrecio(prod.precio)}</td>
-                      <td className="col-acciones">
-                        <button
-                          type="button"
-                          className="btn-accion btn-editar"
-                          onClick={() => iniciarEdicion(prod)}
-                        >
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-accion btn-eliminar"
-                          onClick={() => eliminarProducto(prod.id)}
-                        >
-                          Eliminar
-                        </button>
-                      </td>
-                    </>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
-    </div>
-
-*/

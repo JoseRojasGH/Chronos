@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import '../css/productos.css';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { productoService } from '../services/productoService';
 
 import relojMk from '../img/relojmk.png';
 import relojRolex from '../img/relojrolex.png';
@@ -16,44 +17,46 @@ import relojDiesel from '../img/relojdiesel.png';
 import relojSwatch from '../img/relojswatch.png';
 import relojTissot from '../img/relojtissot.png';
 
-const PRODUCTOS_INICIALES = [
-  { id: 1, nombre: 'Michael Kors', precio: 199990, imagen: relojMk, descripcion: 'Estilo moderno y sofisticado, Cronógrafo con caja de acero inoxidable y diseño icónico' },
-  { id: 2, nombre: 'Rolex', precio: 8990000, imagen: relojRolex, descripcion: 'Rendimiento y elegancia en una pieza legendaria. Resistente al agua hasta 300 metros' },
-  { id: 3, nombre: 'Tommy Hilfiger', precio: 149990, imagen: relojTommy, descripcion: 'Diseño deportivo y elegante, correa de cuero, cronógrafo y detalles en los colores icónicos' },
-  { id: 4, nombre: 'Armani', precio: 390990, imagen: relojArmani, descripcion: 'Diseño moderno y sofisticado. Cronógrafo con caja de acero inoxidable y estilo icónico' },
-  { id: 5, nombre: 'Casio', precio: 59990, imagen: relojCasio, descripcion: 'Diseño elegante. Cronógrafo con presición japonesa y resistente al agua' },
-  { id: 6, nombre: 'Seiko', precio: 249990, imagen: relojSeiko, descripcion: 'Reloj automático de buceo. Cronógrafo con resistencia al agua de 200 metros' },
-  { id: 7, nombre: 'Fossil', precio: 129990, imagen: relojFossil, descripcion: 'Estilo clásico y moderno. Cronógrafo con caja de acero inoxidable y correa de cuero' },
-  { id: 8, nombre: 'Guess', precio: 179990, imagen: relojGuess, descripcion: 'Cronógrafo moderno y elegante. Diseño con caja de acero inoxidable, esfera azul y brazalete metálico' },
-  { id: 9, nombre: 'Citizen', precio: 299990, imagen: relojCitizen, descripcion: 'Cronógrafo deportivo y elegante. Funciona con tecnologia Eco-Drive, se carga con la luz y no requiere cambio de batería' },
-  { id: 10, nombre: 'Diesel', precio: 159990, imagen: relojDiesel, descripcion: 'Estilo urbano y rebelde. Cronógrafo con caja de acero inoxidable y diseño icónico' },
-  { id: 11, nombre: 'Swatch', precio: 89990, imagen: relojSwatch, descripcion: 'Reloj de origen suizo. Diesño moderno icónico, ligero y colorido' },
-  { id: 12, nombre: 'Tissot', precio: 450990, imagen: relojTissot, descripcion: 'Cronógrafo elegante. Diseño suizo con caja de acero inoxidable' }
-];
+const IMAGEN_PLACEHOLDER = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="%231a1a1a"/><path d="M75 75 L225 225 M225 75 L75 225" stroke="%23c5a059" stroke-width="8" stroke-linecap="round"/></svg>`;
+
+const IMAGENES_RELOJES = {
+  'Michael Kors': relojMk,
+  'Rolex': relojRolex,
+  'Tommy Hilfiger': relojTommy,
+  'Armani': relojArmani,
+  'Casio': relojCasio,
+  'Seiko': relojSeiko,
+  'Fossil': relojFossil,
+  'Guess': relojGuess,
+  'Citizen': relojCitizen,
+  'Diesel': relojDiesel,
+  'Swatch': relojSwatch,
+  'Tissot': relojTissot
+};
+
+const obtenerImagen = (nombre) => IMAGENES_RELOJES[nombre] || IMAGEN_PLACEHOLDER;
 
 export default function Productos() {
-  const [productos, setProductos] = useState(() => {
-    const guardados = localStorage.getItem('productos');
-    if (guardados) {
-      return JSON.parse(guardados);
-    } else {
-      localStorage.setItem('productos', JSON.stringify(PRODUCTOS_INICIALES));
-      return PRODUCTOS_INICIALES;
-    }
-  });
+  const [productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
 
-  // Escuchador para actualizar los productos en tiempo real al navegar o cambiar de pestaña
   useEffect(() => {
-    const actualizarProductos = (e) => {
-      if (e.key === 'productos') {
-        setProductos(e.newValue ? JSON.parse(e.newValue) : []);
+    const cargarCatalogo = async () => {
+      try {
+        const data = await productoService.listar();
+        setProductos(data);
+      } catch (error) {
+        setErrorCarga('No se pudo cargar el catálogo desde el servidor.');
+      } finally {
+        setCargando(false);
       }
     };
-    window.addEventListener('storage', actualizarProductos);
-    return () => window.removeEventListener('storage', actualizarProductos);
+
+    cargarCatalogo();
   }, []);
 
-  // Carrito persistente en localStorage
+  
   const [carrito, setCarrito] = useState(() => {
     const guardado = localStorage.getItem('carrito');
     return guardado ? JSON.parse(guardado) : [];
@@ -69,7 +72,7 @@ export default function Productos() {
   }, [carrito]);
 
   const formatearPrecio = (numero) => {
-    return '$' + numero.toLocaleString('es-CL');
+    return '$' + Number(numero).toLocaleString('es-CL');
   };
 
   const cambiarCantidad = (id, delta) => {
@@ -127,47 +130,51 @@ export default function Productos() {
 
   return (
     <>
-      <Navbar 
-        totalItems={totalItems} 
-        onAbrirCarrito={() => setCarritoAbierto(true)} 
+      <Navbar
+        totalItems={totalItems}
+        onAbrirCarrito={() => setCarritoAbierto(true)}
       />
 
       <div className="productos-container">
         <h2 className="titulo-catalogo">Catálogo Disponible</h2>
 
-        <div className="productos-grid">
-          {/* ✅ AQUÍ CAMBIAMOS PRODUCTOS_INICIALES POR productos */}
-          {productos.map((prod) => (
-            <div key={prod.id} className="producto-card" data-nombre={prod.nombre} data-precio={prod.precio}>
-              <img
-                src={prod.imagen}
-                alt={prod.nombre}
-                className="producto-img"
-                onClick={() => abrirModal(prod)}
-              />
-              <h3>{prod.nombre}</h3>
-              <p className="precio">{formatearPrecio(prod.precio)}</p>
+        {cargando && <p style={{ textAlign: 'center' }}>Cargando catálogo...</p>}
+        {errorCarga && <p style={{ textAlign: 'center', color: '#e65c5c' }}>{errorCarga}</p>}
 
-              <div className="cantidad-selector">
-                <button type="button" onClick={() => cambiarCantidad(prod.id, -1)}>-</button>
-                <input
-                  type="text"
-                  className="cantidad-input"
-                  value={cantidades[prod.id] || 0}
-                  readOnly
+        {!cargando && !errorCarga && (
+          <div className="productos-grid">
+            {productos.map((prod) => (
+              <div key={prod.id} className="producto-card" data-nombre={prod.nombre} data-precio={prod.precio}>
+                <img
+                  src={obtenerImagen(prod.nombre)}
+                  alt={prod.nombre}
+                  className="producto-img"
+                  onClick={() => abrirModal(prod)}
                 />
-                <button type="button" onClick={() => cambiarCantidad(prod.id, 1)}>+</button>
-              </div>
+                <h3>{prod.nombre}</h3>
+                <p className="precio">{formatearPrecio(prod.precio)}</p>
 
-              <button
-                type="button"
-                onClick={() => agregarAlCarrito(prod, cantidades[prod.id] || 0)}
-              >
-                Añadir
-              </button>
-            </div>
-          ))}
-        </div>
+                <div className="cantidad-selector">
+                  <button type="button" onClick={() => cambiarCantidad(prod.id, -1)}>-</button>
+                  <input
+                    type="text"
+                    className="cantidad-input"
+                    value={cantidades[prod.id] || 0}
+                    readOnly
+                  />
+                  <button type="button" onClick={() => cambiarCantidad(prod.id, 1)}>+</button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => agregarAlCarrito(prod, cantidades[prod.id] || 0)}
+                >
+                  Añadir
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Modal de Detalle */}
@@ -184,7 +191,7 @@ export default function Productos() {
             <img
               id="modal-img"
               className="producto-img modal-img"
-              src={productoModal.imagen}
+              src={obtenerImagen(productoModal.nombre)}
               alt={productoModal.nombre}
             />
             <h3 id="modal-nombre">{productoModal.nombre}</h3>
