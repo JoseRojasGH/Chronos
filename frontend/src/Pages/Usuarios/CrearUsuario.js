@@ -1,16 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Card } from 'react-bootstrap';
+import { Alert, Card } from 'react-bootstrap';
 import PanelAdmin from '../../components/admin/PanelAdmin';
 import UsuarioForm from '../../components/usuarios/UsuarioForm';
 import { crear } from '../../services/usuarioService';
 
 function CrearUsuario() {
   const navigate = useNavigate();
+  const [mensajeError, setMensajeError] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
-  function guardar(datos) {
-    crear(datos);
-    navigate('/admin-usuarios-lista');
+  async function guardar(datos) {
+    try {
+      setGuardando(true);
+      setMensajeError('');
+      await crear(datos);
+      navigate('/admin-usuarios-lista');
+    } catch (error) {
+      // Por ejemplo: "Ya existe un usuario con ese correo" (409 del backend).
+      setMensajeError(error.message);
+    } finally {
+      setGuardando(false);
+    }
   }
 
   return (
@@ -22,9 +33,14 @@ function CrearUsuario() {
         </div>
         <Link to="/admin-usuarios-lista" className="enlace-admin">Volver a la lista</Link>
       </div>
+
+      {mensajeError && (
+        <Alert variant="danger" dismissible onClose={() => setMensajeError('')}>{mensajeError}</Alert>
+      )}
+
       <Card>
         <Card.Body className="p-4">
-          <UsuarioForm modo="crear" onGuardar={guardar} />
+          <UsuarioForm modo="crear" onGuardar={guardar} guardando={guardando} />
         </Card.Body>
       </Card>
     </PanelAdmin>
@@ -32,4 +48,3 @@ function CrearUsuario() {
 }
 
 export default CrearUsuario;
- 

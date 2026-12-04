@@ -7,14 +7,15 @@ import { validarUsuario } from '../../utils/validacionesUsuario';
 // Props:
 //   modo: "registro" | "crear" | "editar"
 //   usuarioInicial: objeto usuario (solo en modo "editar")
-//   onGuardar: función que recibe los datos válidos; la página decide qué hacer con ellos
+//   onGuardar: función (puede ser async) que recibe los datos válidos; la página decide qué hacer con ellos
+//   guardando: true mientras la página espera la respuesta de la API (deshabilita el botón)
 const TEXTO_BOTON = {
   registro: 'Crear cuenta',
   crear: 'Crear usuario',
   editar: 'Guardar cambios',
 };
 
-function UsuarioForm({ modo = 'crear', usuarioInicial = null, onGuardar }) {
+function UsuarioForm({ modo = 'crear', usuarioInicial = null, onGuardar, guardando = false }) {
   const esEdicion = modo === 'editar';
   const mostrarRol = modo !== 'registro';
 
@@ -35,10 +36,7 @@ function UsuarioForm({ modo = 'crear', usuarioInicial = null, onGuardar }) {
 
   function manejarEnvio(e) {
     e.preventDefault();
-    const nuevosErrores = validarUsuario(datos, {
-      idExcluido: usuarioInicial?.id ?? null,
-      esEdicion,
-    });
+    const nuevosErrores = validarUsuario(datos, { esEdicion });
     setErrores(nuevosErrores);
     if (Object.keys(nuevosErrores).length > 0) return;
 
@@ -89,7 +87,9 @@ function UsuarioForm({ modo = 'crear', usuarioInicial = null, onGuardar }) {
       </div>
 
       <div className="d-grid d-sm-block mt-4">
-        <Button type="submit" className="btn-chronos px-4">{TEXTO_BOTON[modo]}</Button>
+        <Button type="submit" className="btn-chronos px-4" disabled={guardando}>
+          {guardando ? 'Guardando...' : TEXTO_BOTON[modo]}
+        </Button>
       </div>
     </Form>
   );

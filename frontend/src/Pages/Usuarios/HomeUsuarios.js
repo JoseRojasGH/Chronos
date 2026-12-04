@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from 'react-bootstrap';
 import PanelAdmin from '../../components/admin/PanelAdmin';
@@ -6,7 +6,15 @@ import { obtenerTodos } from '../../services/usuarioService';
 import { ROLES } from '../../models/Usuario';
 
 function HomeUsuarios() {
-  const usuarios = obtenerTodos();
+  const [usuarios, setUsuarios] = useState([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    obtenerTodos()
+      .then(setUsuarios)
+      .catch((e) => setError(e.message));
+  }, []);
+
   const admins = usuarios.filter((u) => u.rol === ROLES.ADMIN).length;
   const clientes = usuarios.length - admins;
 
@@ -15,6 +23,7 @@ function HomeUsuarios() {
       <div className="encabezado-pagina">
         <div>
           <h1>Usuarios</h1>
+          {error && <p className="text-danger mb-0">{error}</p>}
           <p className="texto-suave mb-0">
             {usuarios.length} {usuarios.length === 1 ? 'usuario registrado' : 'usuarios registrados'}:{' '}
             {admins} {admins === 1 ? 'administrador' : 'administradores'} y{' '}
