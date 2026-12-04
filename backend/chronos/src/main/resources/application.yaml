@@ -14,3 +14,9 @@ server:
   error:
     # Muestra el mensaje de la regla de negocio (ej. "El precio debe ser mayor a 0") en la respuesta de error.
     include-message: always
+chronos:
+  jwt:
+    # En producción se define JWT_SECRETO (mínimo 32 caracteres). El valor por defecto es solo para desarrollo.
+    secreto: ${JWT_SECRETO:chronos-clave-de-desarrollo-solo-local-2026-no-usar-en-produccion}
+    minutos-access: 15
+    dias-refresh: 7

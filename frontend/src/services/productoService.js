@@ -1,40 +1,15 @@
-const BASE_URL = "/api/productos";
+import { apiFetch } from './apiClient';
 
+// Mismas funciones que antes; ahora pasan por apiFetch, que agrega el token
+// y devuelve el mensaje de error real del backend (ej. "El precio debe ser mayor a 0").
 export const productoService = {
-  listar: async () => {
-    const res = await fetch(BASE_URL);
-    if (!res.ok) throw new Error("Error al listar");
-    return res.json();
-  },
+  listar: () => apiFetch('/productos'),
 
-  obtenerPorId: async (id) => {
-    const res = await fetch(`${BASE_URL}/${id}`);
-    if (!res.ok) throw new Error("Producto no encontrado");
-    return res.json();
-  },
+  obtenerPorId: (id) => apiFetch(`/productos/${id}`),
 
-  crear: async (data) => {
-    const res = await fetch(BASE_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error("Error al crear");
-    return res.json();
-  },
+  crear: (data) => apiFetch('/productos', { method: 'POST', body: data }),
 
-  actualizar: async (id, data) => {
-    const res = await fetch(`${BASE_URL}/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error("Error al actualizar");
-    return res.json();
-  },
+  actualizar: (id, data) => apiFetch(`/productos/${id}`, { method: 'PUT', body: data }),
 
-  eliminar: async (id) => {
-    const res = await fetch(`${BASE_URL}/${id}`, { method: "DELETE" });
-    if (!res.ok) throw new Error("Error al eliminar");
-  },
+  eliminar: (id) => apiFetch(`/productos/${id}`, { method: 'DELETE' }),
 };
