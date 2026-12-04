@@ -9,7 +9,7 @@ Varias partes del proyecto leen y escriben la misma información en `localStorag
 | Datos | Clave en localStorage | Forma del objeto | Cómo leer y escribir |
 |---|---|---|---|
 | Usuarios | `chronos_usuarios` | `src/models/Usuario.js` | Solo mediante `src/services/usuarioService.js` |
-| Sesión | `chronos_sesion` | `{ id, rol }` (nunca la contraseña) | Solo mediante `src/services/sesionService.js` |
+| Sesión (tokens JWT) | `chronos_tokens` | `{ accessToken, refreshToken }` (nunca la contraseña) | Solo mediante `src/services/apiClient.js` y `useSesion()` |
 | Productos | Pendiente (la define el módulo de productos) | Pendiente | Pendiente |
 
 ### Reglas
@@ -43,15 +43,15 @@ Para buscar un usuario por correo, usar `obtenerPorCorreo(correo)` de `usuarioSe
 
 ### Sesión y rutas protegidas
 
-- Login llama a `guardarSesion(usuario)` después de validar correo y contraseña.
-- `obtenerSesion()` devuelve el usuario actual **leído de nuevo** desde `usuarioService`, o `null`. Si el usuario fue eliminado, la sesión se borra; si le quitaron el rol admin, deja de ser admin. Nunca confiar en el `rol` guardado en la sesión.
+La sesión se valida contra el backend con JWT:
+
+- `Login` y `Registro` usan `useSesion()` (`src/context/SesionContext.js`), que llama a `/api/auth/login` y `/api/auth/registro`. El backend devuelve `accessToken` (15 min) y `refreshToken` (7 días).
+- Al cargar o recargar la página (F5), `SesionProvider` pide el usuario a `/api/auth/me`. Así la sesión sobrevive a la recarga sin guardar los datos del usuario en el navegador.
+- `apiFetch` (`src/services/apiClient.js`) agrega `Authorization: Bearer <token>`. Si recibe 401, renueva los tokens una vez con `/api/auth/refresh`; si eso falla, cierra la sesión.
+- Roles del backend en mayúscula: `ADMIN` y `CLIENTE` (`ROLES_API` en `sesionService.js`).
 - Todas las rutas `/admin-*` van dentro de `<Route element={<RutaProtegida />}>` en `App.js`. Sin sesión redirige a `/login`; con rol cliente, a `/`. **Toda ruta admin nueva debe agregarse dentro de ese bloque.**
-- Para cerrar sesión, usar el componente `BotonCerrarSesion` (`src/components/sesion/`).
-
-### Deuda técnica conocida
-
-- Las contraseñas se guardan en texto plano en `localStorage` porque el proyecto no tiene backend. No es un sistema de autenticación real.
-- La protección de rutas es solo de interfaz: quien edite `localStorage` desde las herramientas del navegador puede saltársela. Sin backend no hay forma de evitarlo.
+- El backend vuelve a validar el rol en cada petición: ocultar un botón en el frontend no reemplaza esa validación.
+- Para cerrar sesión, usar `BotonCerrarSesion` (`src/components/sesion/`) o `cerrarSesion()` de `useSesion()`.
 
 ## Contacto, Blog y despliegue
 

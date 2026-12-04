@@ -18,10 +18,12 @@ import MostrarUsuarios from './Pages/Usuarios/MostrarUsuarios';
 import EditarUsuario from './Pages/Usuarios/EditarUsuario';
 import RutaProtegida from './components/sesion/RutaProtegida';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { SesionProvider } from './context/SesionContext';
 
 function App() {
   return (
     <BrowserRouter>
+      <SesionProvider>
       <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/productos" element={<Productos />} />
@@ -45,6 +47,7 @@ function App() {
             <Route path="/admin-productos-editar/:id" element={<EditarProducto />} />
           </Route>
         </Routes>
+      </SesionProvider>
     </BrowserRouter>
   );
 }

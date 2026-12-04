@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from 'react-bootstrap';
 import PanelAdmin from '../components/admin/PanelAdmin';
-import { obtenerSesion } from '../services/sesionService';
+import { useSesion } from '../context/SesionContext';
 
 
 
@@ -24,7 +24,7 @@ const SECCIONES = [
 ];
 
 function HomeAdmin() {
-  const usuario = obtenerSesion();
+  const { usuario } = useSesion();
 
   return (
     <PanelAdmin>

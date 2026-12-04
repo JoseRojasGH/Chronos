@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { crear } from '../services/usuarioService';
+import { Link, useNavigate } from 'react-router-dom';
+import { useSesion } from '../context/SesionContext';
 import { validarUsuario } from '../utils/validacionesUsuario';
 import { ROLES } from '../models/Usuario';
 import './Registro.css';
@@ -15,7 +15,11 @@ function Registro() {
   const [confirmacion, setConfirmacion] = useState('');
   const [mensaje, setMensaje] = useState('');
 
-  function registrar(e) {
+  const { registrar: registrarEnApi } = useSesion();
+  const navigate = useNavigate();
+  const [enviando, setEnviando] = useState(false);
+
+  async function registrar(e) {
     e.preventDefault();
 
     const datos = {
@@ -35,24 +39,21 @@ function Registro() {
     }
 
     try {
-      crear({
-        nombre,
-        apellido,
-        correo,
-        contrasena,
-        rol: ROLES.CLIENTE
+      setEnviando(true);
+      setMensaje('');
+      // El backend crea la cuenta como CLIENTE y devuelve los tokens: queda con la sesión iniciada.
+      await registrarEnApi({
+        nombre: nombre.trim(),
+        apellido: apellido.trim(),
+        correo: correo.trim().toLowerCase(),
+        contrasena
       });
-
-      setMensaje('¡Cuenta creada correctamente! Ya puedes iniciar sesión.');
-
-      setNombre('');
-      setApellido('');
-      setCorreo('');
-      setContrasena('');
-      setConfirmacion('');
-
+      navigate('/');
     } catch (error) {
-      setMensaje('No se pudo crear la cuenta. Inténtalo nuevamente.');
+      // Por ejemplo: "Ya existe un usuario con ese correo" (409 del backend).
+      setMensaje(error.message || 'No se pudo crear la cuenta. Inténtalo nuevamente.');
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -143,8 +144,8 @@ function Registro() {
             required
           />
 
-          <button type="submit" className="registro-boton">
-            Crear cuenta
+          <button type="submit" className="registro-boton" disabled={enviando}>
+            {enviando ? 'Creando cuenta...' : 'Crear cuenta'}
           </button>
 
         </form>
