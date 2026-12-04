@@ -1,3 +1,16 @@
 spring:
   application:
     name: chronos
+  datasource:
+    # Valores por defecto para desarrollo local; se pueden cambiar con variables de entorno.
+    url: ${DB_URL:jdbc:mysql://localhost:3306/chronos?createDatabaseIfNotExist=true&serverTimezone=America/Santiago}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+server:
+  error:
+    # Muestra el mensaje de la regla de negocio (ej. "El precio debe ser mayor a 0") en la respuesta de error.
+    include-message: always
